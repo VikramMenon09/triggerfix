@@ -3,74 +3,73 @@ const $ = (id) => document.getElementById(id);
 const clamp = (x) => Math.min(1, Math.max(0, x));
 const out = (x) => 1 - (1 - clamp(x)) ** 4;                     // ease out
 const p = (t, at, d) => clamp((t - at) / d);
-const LOOK = { falcon: ['key-a', '', '--red'], release: ['key-b', 'brass', '--yellow'], lantern: ['key-c', '', '--blue'], pdf: ['key-a', 'brass', '--white'], 'fix-flaky-tests': ['key-b', '', '--green'] };
-const tag = (n) => n.split(/(?<=-)/).join('<wbr>');
-const skills = Object.keys(LOOK).map((n) => D.skills.find((s) => s.name === n));
-
-$('keys').innerHTML = skills.map((s) => { const [k, m, c] = LOOK[s.name]; return `<div class="key ${m}" style="--tag:var(${c})"><i class="ring"></i><svg><use href="#${k}"/></svg><span class="tag"><span class="insert"><span></span></span></span></div>`; }).join('');
-const keys = [...document.querySelectorAll('.key')];
-
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const parts = D.on.map((l) => l.match(/^- ([\w-]+): (.*?) (\(file:.*)$/).slice(1));
-$('rows').innerHTML = parts.map(([n, d, f]) => `<span class="line">- <b>${n}</b>: <span class="d" style="display:inline-block;overflow:hidden;vertical-align:top">${esc(d)}&nbsp;</span>${f}</span>`).join('');
-const descs = [...document.querySelectorAll('.d')];
 
-// Real tool output. The check is cut to two of its four findings so it can be read.
+// The two lists Codex printed.
+const LINE = 44, PAD = 23;
+$('rows').innerHTML = D.on.map((l) => { const [, n, rest] = l.match(/^- ([\w-]+): (.*)$/); return `<div class="row">- <b>${n}</b>: <span class="on">${esc(rest)}</span><span class="off">${esc(D.off.find((o) => o.startsWith(`- ${n}:`)).split(': ').slice(1).join(': '))}</span></div>`; }).join('');
+const rows = [...document.querySelectorAll('.row')];
+
+// Real tool output. Long runs are cut to whole blocks so they can be read, and the screen says so.
 const blocks = D.out.check.split('\n\n');
 const pick = (n) => blocks.find((b) => b.includes(`<span class="o-bold">${n}</span>`));
-const check = [blocks[0], '', pick('falcon'), '', pick('release')].join('\n').split('\n');
-const undo = D.out.undoAll.split('\n');
+const applied = D.out.apply.split('\n\n');
+const SCREENS = {
+  check: [blocks[0], pick('falcon'), pick('release')].join('\n\n').split('\n'),
+  apply: [...applied.slice(0, 3), applied.find((b) => b.startsWith('Rename 1 skill?')), applied.find((b) => b.startsWith('Renamed 1.')).split('\n')[0]].join('\n\n').split('\n'),
+  undo: D.out.undo.split('\n'),
+};
+const indent = (l) => l.replace(/<[^>]*>/g, '').match(/^(\s*(why|does|try)\s+|\s+\d+ [-+] |\s*)/)[0].length;
 let shown = null;
-const terminal = (lines) => { if (shown !== lines) { $('termbox').innerHTML = lines.map((l) => `<span class="l">${l}</span>`).join(''); shown = lines; } };
-const show = (t, [a, b], from, gap) => {
+const terminal = (key, t, [a, b], from, gap) => {
+  if (shown !== key) { $('termbox').innerHTML = SCREENS[key].map((l) => `<span class="l" style="--in:${indent(l)}ch">${l}</span>`).join(''); shown = key; }
   [...$('termbox').children].forEach((el, i) => {
-    if (i) { const v = out(p(t, from + (i - 1) * gap, .3)); el.style.opacity = v; el.style.transform = `translateX(${(1 - v) * -26}px)`; }
-    else { const w = el.firstElementChild ?? el; w.dataset.full ??= w.textContent; const n = Math.round(p(t, a, b - a) * w.dataset.full.length); w.textContent = w.dataset.full.slice(0, n) + (t < from ? '▌' : ''); }
+    if (i) { el.style.opacity = out(p(t, from + (i - 1) * gap, .2)); return; }
+    const w = el.firstElementChild; w.dataset.full ??= w.textContent;
+    w.textContent = w.dataset.full.slice(0, 2 + Math.round(p(t, a, b - a) * (w.dataset.full.length - 2))) + (t < from ? '▏' : '');
   });
 };
-const caption = (el, text, t, at) => { el.textContent = text; const v = out(p(t, at, .5)); el.style.clipPath = `inset(-10% ${(1 - v) * 100}% -20% 0)`; };
 
+$('names').innerHTML = D.skills.filter((s) => s.suggestion).sort((a, b) => (a.level === b.level ? 0 : a.level === 'vague' ? -1 : 1))
+  .map((s) => `<tr><th><code>${s.name}</code></th><td class="why"><span class="level">${s.level}</span> ${esc(s.reason)}</td><td class="new"><code>${s.suggestion}</code></td></tr>`).join('');
+const fresh = [...document.querySelectorAll('.new code')];
+
+const SCENES = [
+  [T.list, 'list', 'Codex CLI used to list a description with every skill.'],
+  [T.wipe, 'list', 'Since version 0.176.0, by default, it shows only names and locations.'],
+  [T.term, 'term', 'Triggerfix checks whether each name says what the skill does.'],
+  [T.names, 'table', 'It suggests a clearer name, built from the description.'],
+  [T.apply, 'term', 'You review every changed line, then confirm.'],
+  [T.undo, 'term', 'Undo puts every file back, byte for byte.'],
+  [T.logo, 'end', ''],
+];
 window.seek = (t) => {
-  const scene = t < T.list ? 'cab' : t < T.term ? 'list' : t < T.relabel ? 'term' : t < T.undo ? 'cab' : t < T.logo ? 'term' : 'end';
-  for (const id of ['cab', 'list', 'term', 'end']) $(id).style.display = id === scene ? '' : 'none';
-  if (scene === 'cab') {
-    const again = t >= T.relabel;
-    if (!again) t < T.question ? caption($('cabcap'), 'You’ve collected a lot of agent skills.', t, .1) : caption($('cabcap'), 'Quick: which one deploys payments?', t, T.question);
-    else t < T.approve ? caption($('cabcap'), 'Then it suggests clearer names.', t, T.relabel) : caption($('cabcap'), 'You see every change and say yes first.', t, T.approve);
-    const push = again ? 1.03 - .03 * out(p(t, T.relabel, 2)) : 1 + .035 * p(t, T.question, T.list - T.question);
-    $('cam').style.transform = `scale(${push})`; $('cam').style.transformOrigin = '50% 60%';
-    keys.forEach((k, i) => {
-      const drop = again ? 1 : p(t, T.drops[i] - .28, .28);
-      const land = again ? (T.flips[i] ?? 99) : T.drops[i];
-      const since = t - land;
-      const swing = since > 0 ? Math.sin(since * 7.2) * 6 * Math.exp(-since * 1.9) * (i % 2 ? -1 : 1) : 0;
-      const idle = Math.sin(t * 1.5 + i * 1.3) * .5;
-      k.style.transform = `translateY(${(drop ** 2 - 1) * 900}px) rotate(${swing + idle}deg)`;
-      const s = skills[i], flipAt = T.flips[i], f = again && flipAt ? p(t, flipAt - .16, .42) : 0;
-      const insert = k.querySelector('.insert');
-      insert.firstElementChild.innerHTML = tag(again && s.suggestion && f >= .4 ? s.suggestion : s.name);
-      const a = f <= 0 || f >= 1 ? 0 : f < .4 ? f / .4 * 88 : -88 * (1 - out((f - .4) / .6));
-      insert.style.transform = `perspective(600px) rotateX(${a}deg)`;
-      insert.style.background = !again && t >= T.question || !s.suggestion || !again ? '' : f >= .4 && t < flipAt + 1.4 ? '#fff3bf' : '';
-    });
-  }
-  if (scene === 'list') {
-    t < T.wipe ? caption($('listcap'), 'Codex used to list what each one does.', t, T.list) : caption($('listcap'), 'Since 0.176.0, by default, it lists only names and locations.', t, T.wipe);
-    descs.forEach((d, i) => { d.style.width = ''; const full = d.scrollWidth; const v = out(p(t, T.wipe + i * .12, .8)); d.style.width = v ? `${full * (1 - v)}px` : ''; d.style.opacity = 1 - v; });
-    $('rows').style.transform = `translateY(${(1 - out(p(t, T.list, .6))) * 90}px)`;
-  }
+  const [at, scene, text] = SCENES.findLast(([s]) => t >= s) ?? SCENES[0];
+  for (const id of ['list', 'term', 'table', 'end']) $(id).style.display = id === scene ? '' : 'none';
+  const cap = $(scene).querySelector('.cap');
+  if (cap) { cap.textContent = text; cap.style.opacity = at ? out(p(t, at, .3)) : 1; }
+  if (scene === 'list') rows.forEach((row, i) => {
+    const s = T.wipe + .3 + i * .08, gone = p(t, s, .25), off = gone >= 1;
+    row.querySelector('.on').style.cssText = `opacity:${1 - gone};${off ? 'display:none' : ''}`;
+    row.querySelector('.off').style.cssText = `opacity:${out(p(t, s + .25, .3))};${off ? '' : 'display:none'}`;
+    row.style.height = `${LINE * (2 - out(p(t, s + .25, .45))) + PAD * 2 + 2}px`; row.style.paddingBlock = `${PAD}px`;
+  });
   if (scene === 'term') {
-    const back = t >= T.undo;
-    terminal(back ? undo : check);
-    caption($('termcap'), back ? 'Changed your mind? Undo puts it back, byte for byte.' : 'Triggerfix finds the names that don’t say enough.', t, back ? T.undo : T.term);
-    show(t, back ? T.undoTyped : T.typed, back ? T.undoLines : T.lines, T.lineGap);
-    $('termbox').style.top = back ? '400px' : '366px'; $('termbox').style.fontSize = back ? '50px' : '';
+    const key = t >= T.undo ? 'undo' : t >= T.apply ? 'apply' : 'check';
+    if (key === 'check') terminal(key, t, T.typed, T.lines, T.lineGap);
+    if (key === 'apply') {
+      terminal(key, t, T.applyTyped, T.applyLines, .08);
+      const all = [...$('termbox').children], q = all.findIndex((el) => el.textContent.startsWith('Rename 1 skill?'));
+      const ask = SCREENS.apply[q];
+      all[q].textContent = t < T.answer ? ask.replace(/ y$/, ' ▏') : ask;
+      all.slice(q + 1).forEach((el) => { el.style.opacity = out(p(t, T.answer + .5, .2)); });
+    }
+    if (key === 'undo') terminal(key, t, T.undoTyped, T.undoLines, .2);
+    $('termbox').style.fontSize = key === 'undo' ? '40px' : key === 'apply' ? '27px' : '';
+    $('termbox').style.lineHeight = key === 'apply' ? '1.5' : '';
+    $('note').textContent = key === 'check' ? 'Two of its four findings on the example skills' : key === 'apply' ? 'Shortened: the tool’s notes about other mentions are not shown' : '';
   }
-  $('note').style.opacity = scene === 'term' && t < T.undo ? out(p(t, T.lines + 9 * T.lineGap, .4)) : 0;
-  if (scene === 'end') {
-    const v = out(p(t, T.logo, .6)); $('endname').style.transform = `translateY(${(1 - v) * 120}px)`;
-    caption($('endline'), 'Names that say what the skill does.', t, T.logo + .6);
-    $('endfree').style.opacity = out(p(t, T.logo + 1.2, .5));
-  }
+  if (scene === 'table') fresh.forEach((el, i) => { el.style.opacity = out(p(t, T.rows[i], .3)); });
+  if (scene === 'end') { $('end').querySelector('.line').style.opacity = out(p(t, T.logo + .6, .4)); $('end').querySelector('.free').style.opacity = out(p(t, T.logo + 1.2, .4)); }
 };
-window.ready = fetch('../site/index.html').then((r) => r.text()).then((h) => { $('defs').innerHTML = h.match(/<svg[\s\S]*?<\/svg>/)[0]; }).then(() => document.fonts.load('850 80px Overpass')).then(() => document.fonts.load('700 30px "Overpass Mono"')).then(() => document.fonts.ready).then(() => { seek(0); return true; });
+window.ready = Promise.all(['600 64px "Instrument Sans"', '400 30px "Instrument Sans"', '400 30px "JetBrains Mono"', '600 30px "JetBrains Mono"'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready).then(() => { seek(0); return true; });
