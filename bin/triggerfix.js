@@ -62,7 +62,7 @@ To rename:      triggerfix <folder> --apply
 To not rename:  Codex CLI 0.176.0 and later leaves descriptions out of the model's first skill list.
                 Set omit_skill_descriptions = false under [features] in ~/.codex/config.toml
                 and restart Codex to bring them back. They then share the list's budget,
-                2% of the model's context window by default.`);
+                up to 2% of the model's context window by default.`);
 }
 
 function showPlan(p, skipped) {

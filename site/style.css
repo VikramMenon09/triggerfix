@@ -91,7 +91,7 @@ section + section { margin-top: 0; }
 .row b { font-weight: 700; background: #ffe88a; }
 .source { font-size: 1rem; max-width: 80ch; color: var(--ink-2); }
 
-.steps { background: #dcefe6; padding: clamp(4rem, 9vw, 7.5rem) var(--pad); display: grid; gap: clamp(3.5rem, 7vw, 6rem); }
+.steps { background: var(--enamel); padding: clamp(4rem, 9vw, 7.5rem) var(--pad); display: grid; gap: clamp(3.5rem, 7vw, 6rem); }
 .step { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr); gap: 1.6rem clamp(2rem, 5vw, 5rem); }
 .out { background: var(--paper); border-radius: 10px; border: 2px solid var(--ink); padding: 1.3rem 1.4rem; font-size: .9rem; min-width: 0; }
 .o-red { color: #b3241a; } .o-green { color: #0b6b3d; } .o-yellow { color: #835900; } .o-bold { font-weight: 700; }
@@ -105,7 +105,7 @@ section + section { margin-top: 0; }
 .config { margin-top: 1.6rem; background: var(--paper); border-radius: 10px; padding: 1.4rem 1.5rem; font-size: clamp(.88rem, 1.5vw, 1.2rem); font-weight: 600; }
 .tradeoff { display: grid; gap: 1rem; }
 
-.film { background: var(--ink); color: var(--paper); padding: clamp(4rem, 9vw, 7.5rem) var(--pad); display: grid; gap: 1.6rem; justify-items: center; }
+.film { background: var(--ink); color: var(--paper); padding: clamp(4rem, 9vw, 7.5rem) var(--pad); display: grid; gap: 1.6rem; justify-items: start; }
 .film h2 { justify-self: start; }
 .film video { width: 100%; max-width: 78rem; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 12px; background: var(--enamel); }
 .film p { justify-self: start; }
@@ -155,10 +155,11 @@ footer { background: var(--ink); color: var(--paper); padding: 1.8rem var(--pad)
   .tag { inset-block-start: 6.1rem; height: 5rem; padding: .4rem; border-radius: 11px; }
   .insert { font-size: .84rem; padding: .1rem; }
   .relabel { width: 100%; }
-  .opens { flex-basis: 100%; }
+  .opens { flex-basis: 100%; min-height: 3lh; font-size: .95rem; }
   .limits dl > div { grid-template-columns: 1fr; }
   .out, .sheet pre { font-size: .82rem; --cap: 9ch; }
   .cmd { flex-direction: column; padding: .7rem 1.1rem 1.1rem; align-items: stretch; }
+  .cmd pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

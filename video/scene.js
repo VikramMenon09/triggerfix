@@ -19,7 +19,7 @@ const descs = [...document.querySelectorAll('.d')];
 const blocks = D.out.check.split('\n\n');
 const pick = (n) => blocks.find((b) => b.includes(`<span class="o-bold">${n}</span>`));
 const check = [blocks[0], '', pick('falcon'), '', pick('release')].join('\n').split('\n');
-const undo = D.out.undo.split('\n');
+const undo = D.out.undoAll.split('\n');
 let shown = null;
 const terminal = (lines) => { if (shown !== lines) { $('termbox').innerHTML = lines.map((l) => `<span class="l">${l}</span>`).join(''); shown = lines; } };
 const show = (t, [a, b], from, gap) => {
@@ -36,7 +36,7 @@ window.seek = (t) => {
   if (scene === 'cab') {
     const again = t >= T.relabel;
     if (!again) t < T.question ? caption($('cabcap'), 'You’ve collected a lot of agent skills.', t, .1) : caption($('cabcap'), 'Quick: which one deploys payments?', t, T.question);
-    else t < T.approve ? caption($('cabcap'), 'Then it writes better tags.', t, T.relabel) : caption($('cabcap'), 'You see every change and say yes first.', t, T.approve);
+    else t < T.approve ? caption($('cabcap'), 'Then it suggests clearer names.', t, T.relabel) : caption($('cabcap'), 'You see every change and say yes first.', t, T.approve);
     const push = again ? 1.03 - .03 * out(p(t, T.relabel, 2)) : 1 + .035 * p(t, T.question, T.list - T.question);
     $('cam').style.transform = `scale(${push})`; $('cam').style.transformOrigin = '50% 60%';
     keys.forEach((k, i) => {
@@ -62,10 +62,11 @@ window.seek = (t) => {
   if (scene === 'term') {
     const back = t >= T.undo;
     terminal(back ? undo : check);
-    caption($('termcap'), back ? 'Changed your mind? Undo restores every byte.' : 'Triggerfix finds the names that don’t say enough.', t, back ? T.undo : T.term);
+    caption($('termcap'), back ? 'Changed your mind? Undo puts it back, byte for byte.' : 'Triggerfix finds the names that don’t say enough.', t, back ? T.undo : T.term);
     show(t, back ? T.undoTyped : T.typed, back ? T.undoLines : T.lines, T.lineGap);
     $('termbox').style.top = back ? '400px' : '366px'; $('termbox').style.fontSize = back ? '50px' : '';
   }
+  $('note').style.opacity = scene === 'term' && t < T.undo ? out(p(t, T.lines + 9 * T.lineGap, .4)) : 0;
   if (scene === 'end') {
     const v = out(p(t, T.logo, .6)); $('endname').style.transform = `translateY(${(1 - v) * 120}px)`;
     caption($('endline'), 'Names that say what the skill does.', t, T.logo + .6);

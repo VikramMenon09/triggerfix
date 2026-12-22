@@ -16,7 +16,7 @@ name doesn't describe the task is easy to miss.
    four words, lowercase with hyphens. For `unknown`, read the skill and propose a name only if you're sure.
 3. Show the user a short table: current name, proposed name, why. Also tell them about the option that needs no
    renaming: `omit_skill_descriptions = false` under `[features]` in `~/.codex/config.toml`, then restart Codex.
-   Descriptions then share the list's budget, 2% of the context window by default.
+   Descriptions then share the list's budget, up to 2% of the context window by default.
 4. Stop and wait. Rename only the skills the user approves:
    `triggerfix <folder> --apply --yes --name old=new --name old2=new2`
 5. Report what changed, any mentions left for the user to check, and the undo command: `triggerfix undo <folder>`.

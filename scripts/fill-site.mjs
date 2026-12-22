@@ -21,6 +21,8 @@ const out = {
   apply: `$ triggerfix ${FOLDER} --apply --yes --only ${only}\n${run(FOLDER, '--apply', '--yes', '--only', only)}`,
   undo: `$ triggerfix undo ${FOLDER}\n${run('undo', FOLDER)}`,
 };
+run(FOLDER, '--apply', '--yes');
+out.undoAll = `$ triggerfix undo ${FOLDER}\n${run('undo', FOLDER)}`; // the video renames all four
 fs.rmSync(temp, { recursive: true });
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -30,7 +32,7 @@ const html = (s) => esc(s)
   .replace(/\u001b\[(1|31|32|33)m([\s\S]*?)\u001b\[0m/g, (_, c, t) => `<span class="o-${CLASS[c]}">${t}</span>`);
 
 // One block per line, so a line that wraps on a narrow screen keeps its indent.
-const lines = (s) => html(s).split('\n').map((l) => {
+const lines = (s) => html(s).replace(/\n {16}/g, ' ').split('\n').map((l) => {
   const indent = l.replace(/<[^>]*>/g, '').match(/^(\s*(why|does|try)\s+|To [\w ]+:\s+|\s+\d+ [-+] |\s*)/)[0].length;
   return `<span class="ln" style="--in:${indent}ch">${l.replace(/--[a-z]+/g, '<span class="flag">$&</span>')}</span>`;
 }).join('');

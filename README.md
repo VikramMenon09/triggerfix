@@ -11,7 +11,7 @@ payments service looks like this to the model:
 ```
 
 OpenAI's advice is to mention the skill yourself or "give it a name that describes the task". Triggerfix finds the
-skills that need that, suggests names, and does the renaming.
+skills that need that, suggests names, and does the renaming. This is one of the four it flags in the examples:
 
 ```
 $ triggerfix examples/skills
@@ -31,7 +31,7 @@ Maybe not. You can bring descriptions back with one setting in `~/.codex/config.
 omit_skill_descriptions = false
 ```
 
-Descriptions then share the skill list's budget, which is 2% of the model's context window by default. If the list
+Descriptions then share the skill list's budget, which is up to 2% of the model's context window by default. If the list
 goes over, Codex shortens descriptions first and then leaves some skills out. Renaming makes more sense if you have a
 lot of skills, or if you share them with people whose settings you don't control.
 
@@ -69,7 +69,7 @@ triggerfix undo ~/.agents/skills                # put the last rename back, byte
 | `VAGUE` | The name gives nothing away, or only an action with no subject |
 | `UNCLEAR` | It names a topic but not an action, or its words don't match the description |
 | `CLEAR` | It names an action and a subject, or the skill only runs when you ask for it |
-| `NOT SURE` | There's no description, or it doesn't look like English |
+| `NOT SURE` | There's no description, or it isn't in English and the name has no action word |
 | `BROKEN` | The frontmatter can't be read, so fix that first |
 
 ## What a rename changes
@@ -86,8 +86,9 @@ another agent's folder links to, such as `~/.claude/skills`, because the link wo
 
 ## Limits
 
-- The check is a set of word rules, not a model. It can be wrong both ways, and it only understands English.
-- Suggestions reuse words from the description. When it can't find an action there, it says so instead of guessing.
+- The check is a set of word rules, not a model. It can be wrong both ways, and it only understands English. If a
+  description is in another language, it judges the name alone.
+- Suggestions are drafts that reuse words from the description and the current name. When it can't find an action there, it says so instead of guessing.
 - On the 64 `SKILL.md` files in [openai/skills](https://github.com/openai/skills) and
   [anthropics/skills](https://github.com/anthropics/skills) on 21 December 2026, it called 28 clear.
   We didn't score those results against human judgement.

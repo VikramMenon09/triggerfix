@@ -34,7 +34,6 @@ for (const key of keys) {
 
 relabel.addEventListener('click', () => {
   renamed = !renamed;
-  relabel.setAttribute('aria-pressed', renamed);
   relabelText.textContent = renamed ? 'Put the old tags back' : 'Relabel the keys';
   describe();
   keys.forEach((key, i) => {
