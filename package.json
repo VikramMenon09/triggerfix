@@ -1,0 +1,12 @@
+{
+  "name": "triggerfix",
+  "version": "0.1.0",
+  "description": "Find agent skills whose name alone doesn't say what they do, and rename them safely.",
+  "type": "module",
+  "bin": { "triggerfix": "bin/triggerfix.js" },
+  "files": ["bin", "src", "skills"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "yaml": "^2.8.0" },
+  "license": "MIT"
+}
