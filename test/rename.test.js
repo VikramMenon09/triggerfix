@@ -319,3 +319,125 @@ test('skills that only run by explicit request are left alone', (t) => {
   const root = make(t, { 'falcon/SKILL.md': md('falcon', DEPLOY), 'falcon/agents/openai.yaml': 'policy:\n  allow_implicit_invocation: false\n' });
   assert.equal(scan(root).skills[0].level, 'clear');
 });
+
+test('a name that starts another skill\'s name is not mistaken for it', (t) => {
+  const root = make(t, {
+    'docs/SKILL.md': md('Docs', NOTES), 'docs v2/SKILL.md': md('Docs v2', NOTES), 'docs@2/SKILL.md': md('docs@2', NOTES), 'docs old/x.txt': 'x',
+    'other/SKILL.md': md('other', NOTES, '<../docs v2/SKILL.md> ../docs@2/SKILL.md <../docs old/x.txt> $Docs v2 ../docs/SKILL.md\n'),
+  });
+  const before = snapshot(root);
+  run(root, '--apply', '--yes', '--name', 'docs=write-docs');
+  assert.match(read(root, 'other/SKILL.md'), /<\.\.\/docs v2\/SKILL.md> \.\.\/docs@2\/SKILL.md <\.\.\/docs old\/x.txt> \$Docs v2 \.\.\/write-docs\/SKILL.md\n$/);
+  undo(root);
+  run(root, '--apply', '--yes', '--name', 'docs=write-docs', '--name', 'docs v2=edit-docs-two');
+  assert.match(read(root, 'other/SKILL.md'), /<\.\.\/edit-docs-two\/SKILL.md> .* \$edit-docs-two \.\.\/write-docs\/SKILL.md\n$/);
+  undo(root);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('only one run at a time can change a folder', (t) => {
+  const root = make(t, { 'release/SKILL.md': md('release', NOTES) });
+  const lock = path.join(STATE, 'triggerfix', crypto.createHash('sha256').update(root).digest('hex').slice(0, 24), 'lock');
+  fs.mkdirSync(lock, { recursive: true });
+  const before = snapshot(root);
+  assert.match(run(root, '--apply', '--yes').stderr, /another triggerfix run/);
+  assert.match(run('undo', root).stderr, /another triggerfix run/);
+  assert.deepEqual(snapshot(root), before);
+  fs.rmdirSync(lock);
+  assert.equal(run(root, '--apply', '--yes').status, 0);
+  assert.equal(run('undo', root).status, 0);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('an edit saved in the middle of a run is never lost or garbled', (t) => {
+  const real = fs.readFileSync;
+  // Reads of this file: scan, reference search, check before starting, check right before the write.
+  // A save after that last check can still be overwritten; the README says so.
+  for (const n of [1, 2, 3]) {
+    const root = make(t, { 'release/SKILL.md': md('release', NOTES), 'zz/SKILL.md': md('write-zz', NOTES, 'See $release.\n') });
+    const file = path.join(root, 'zz/SKILL.md');
+    const edited = `${real(file, 'utf8').replace('See', 'A new line.\nSee')}`;
+    let seen = 0;
+    fs.readFileSync = (p, ...rest) => {
+      const data = real(p, ...rest);
+      if (p === file && ++seen === n) fs.writeFileSync(file, edited);
+      return data;
+    };
+    try { apply(planned(root, { release: 'write-release-notes' })); } catch { /* refusing is fine */ } finally { fs.readFileSync = real; }
+    assert.ok(seen >= n);
+    assert.ok([edited, edited.replace('$release', '$write-release-notes')].includes(real(file, 'utf8')), `read ${n}: ${real(file, 'utf8')}`);
+  }
+});
+
+test('shell variables in Markdown are left alone', (t) => {
+  const body = ['1. ```bash', '   echo $release', '   ```', '```bash', 'echo $release', '```', '`$release/bin`', '“$release” release—then $releasé', ''].join('\n');
+  const script = ['```', 'release=$(git describe)', 'echo $release', '```', '', '    echo $release', ''].join('\n');
+  const root = make(t, { 'release/SKILL.md': md('release', NOTES), 'a/SKILL.md': md('a', NOTES, body), 'b/SKILL.md': md('b', NOTES, script), 'c/x.txt': Buffer.from('\uFEFF$release', 'utf16le') });
+  const before = [read(root, 'a/SKILL.md'), read(root, 'b/SKILL.md')];
+  const { stdout } = run(root, '--apply', '--yes', '--name', 'release=write-release-notes');
+  assert.deepEqual([read(root, 'a/SKILL.md'), read(root, 'b/SKILL.md')], before);
+  assert.match(stdout, /“\$release” release—then/);
+  assert.match(stdout, /c\/x.txt \(UTF-16\)/);
+});
+
+test('links under another name, through another link, or out and back in are respected', (t) => {
+  const blocked = (link) => {
+    const root = make(t, { 'release/SKILL.md': md('release', NOTES), 'release/run.sh': 'x', 'other/x.txt': 'x' });
+    link(root);
+    const before = snapshot(root);
+    assert.match(run(root, '--apply', '--yes').stdout, /release: .* links to it/);
+    assert.deepEqual(snapshot(root), before);
+  };
+  blocked((root) => {
+    const claude = path.join(root, '../../.claude/skills');
+    fs.mkdirSync(claude, { recursive: true });
+    fs.symlinkSync('../../.agents/skills/release', path.join(claude, 'my-release'));
+  });
+  blocked((root) => fs.symlinkSync('../release/run.sh', path.join(root, 'release/go.sh')));
+  blocked((root) => {
+    fs.mkdirSync(path.join(root, '../outside'));
+    fs.symlinkSync('../../outside', path.join(root, 'release/ptr'));
+    fs.symlinkSync('../release/ptr', path.join(root, 'other/l'));
+  });
+});
+
+test('a folder typed in another case is the same folder', (t) => {
+  const root = make(t, { 'release/SKILL.md': md('release', NOTES) });
+  const typed = root.replace(/skills$/, 'Skills');
+  if (!fs.existsSync(typed)) return t.skip('case-sensitive disk');
+  assert.equal(run(typed, '--apply', '--yes').status, 0);
+  assert.equal(run('undo', root).status, 0);
+  assert.ok(fs.existsSync(path.join(root, 'release')));
+});
+
+test('undo refuses copies, damaged records and paths outside the folder', (t) => {
+  const root = make(t, { 'release/SKILL.md': md('release', NOTES) });
+  const victim = path.join(root, '../victim');
+  fs.writeFileSync(victim, 'mine');
+  run(root, '--apply', '--yes');
+  const to = path.join(root, 'write-release-notes');
+  fs.cpSync(to, path.join(root, 'copy'), { recursive: true });
+  fs.renameSync(to, path.join(root, 'release'));
+  fs.renameSync(path.join(root, 'copy'), to);
+  assert.match(run('undo', root).stderr, /exists again/);
+  fs.rmSync(path.join(root, 'release'), { recursive: true });
+  const record = path.join(STATE, 'triggerfix', crypto.createHash('sha256').update(root).digest('hex').slice(0, 24), 'undo-000001.json');
+  const good = fs.readFileSync(record, 'utf8');
+  const forged = JSON.parse(good);
+  Object.assign(forged.files[0], { path: '../victim', after: crypto.createHash('sha256').update('mine').digest('hex') });
+  fs.writeFileSync(record, JSON.stringify(forged));
+  assert.match(run('undo', root).stderr, /outside this folder/);
+  assert.equal(fs.readFileSync(victim, 'utf8'), 'mine');
+  fs.writeFileSync(record, good.slice(0, 40));
+  assert.match(run('undo', root).stderr, /undo-000001.json is damaged/);
+  fs.writeFileSync(record, good);
+  assert.equal(run('undo', root).status, 0);
+});
+
+test('the printed undo command is safe to paste', (t) => {
+  const root = path.join(path.dirname(make(t, {})), "a $(echo X) it's");
+  fs.mkdirSync(path.join(root, 'release'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'release/SKILL.md'), md('release', NOTES));
+  const line = run(root, '--apply', '--yes').stdout.match(/triggerfix undo (.*)/)[1];
+  assert.equal(spawnSync('sh', ['-c', `printf %s ${line}`], { encoding: 'utf8' }).stdout, root);
+});

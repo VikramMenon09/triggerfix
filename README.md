@@ -83,6 +83,7 @@ It won't rename a symlinked skill, or rename onto a name that's taken. It skips 
 because renaming those can break their updates. `--include-managed` overrides that. It also skips a skill that
 another agent's folder links to, such as `~/.claude/skills`, because the link would break. Undo records are kept in
 `~/.local/state/triggerfix`. Undo refuses to run if you've edited a renamed file since.
+Only one run at a time can change a folder.
 
 ## Limits
 
@@ -96,6 +97,9 @@ another agent's folder links to, such as `~/.claude/skills`, because the link wo
   `codex debug prompt-input` in Codex CLI 0.174.0 with `omit_skill_descriptions` switched on, is that the model's list
   carries names and file locations only.
 - It doesn't see references outside the folder, such as `AGENTS.md` or a `[[skills.config]]` entry in your Codex config.
+- A changed file is swapped for a new copy, so hard links and extended attributes on it are lost, and undo doesn't
+  bring those back.
+- Don't edit skills during a rename. It checks each file right before writing, but a save in that instant is lost.
 - It looks one level deep: `<folder>/<skill>/SKILL.md`. Tested on macOS only.
 
 ## How it differs from NVIDIA's harness check

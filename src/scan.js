@@ -73,7 +73,7 @@ function readSkill(root, entry) {
 }
 
 export function scan(folder) {
-  const root = fs.realpathSync(folder);
+  const root = fs.realpathSync.native(folder); // native: the spelling on disk, whatever case was typed
   if (!fs.statSync(root).isDirectory()) throw new Error(`${folder} is not a folder`);
   if (lstat(path.join(root, 'SKILL.md'))) throw new Error(`${folder} is a single skill. Give the folder that contains it.`);
   const skills = [];
