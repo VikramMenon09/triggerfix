@@ -9,8 +9,8 @@ Codex CLI 0.176.0 and later puts only skill names and locations in the model's f
 name doesn't describe the task is easy to miss.
 
 1. Run `triggerfix --json <folder>`. This changes nothing. The usual folder is `~/.agents/skills` for the user's own
-   skills, or `.agents/skills` in a repository. If the command isn't found, give the user the install steps from the
-   Triggerfix README and stop.
+   skills, or `.agents/skills` in a repository. If the command isn't found, give the user the install steps from
+   https://github.com/VikramMenon09/triggerfix#setup and stop.
 2. For each skill marked `vague` or `unclear`, read its description and judge the suggestion yourself. The built-in
    suggestions are rule-based drafts. Write a better one where you can: action first, then what it acts on, two to
    four words, lowercase with hyphens. For `unknown`, read the skill and propose a name only if you're sure.

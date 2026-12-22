@@ -51,7 +51,7 @@ It isn't on npm, so install it from a copy of this repository. `npm link` makes 
 everywhere.
 
 ```bash
-git clone <repository-url> triggerfix
+git clone https://github.com/VikramMenon09/triggerfix
 cd triggerfix
 npm install
 npm link

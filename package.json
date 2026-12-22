@@ -8,5 +8,8 @@
   "scripts": { "test": "node --test test/*.test.js" },
   "engines": { "node": ">=20" },
   "dependencies": { "yaml": "^2.8.0" },
+  "homepage": "https://github.com/VikramMenon09/triggerfix#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/VikramMenon09/triggerfix.git" },
+  "bugs": "https://github.com/VikramMenon09/triggerfix/issues",
   "license": "MIT"
 }

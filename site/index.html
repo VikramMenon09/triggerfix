@@ -15,7 +15,7 @@
 
 <header class="top">
   <a class="brand" href="#main">Triggerfix</a>
-  <nav aria-label="Page"><a href="#setup">Setup</a><a href="#setting">Codex setting</a><a href="#limits">Limits</a><a class="wide" href="#video">Video</a></nav>
+  <nav aria-label="Page"><a href="#setup">Setup</a><a class="wide" href="#setting">Codex setting</a><a href="#limits">Limits</a><a class="wide" href="#video">Video</a><a href="https://github.com/VikramMenon09/triggerfix">GitHub</a></nav>
 </header>
 
 <main id="main">
@@ -26,7 +26,7 @@
       <p class="lead">By default, Codex CLI now shows the model each skill’s name but not its description. Triggerfix finds the unclear names, suggests better ones, and renames the skills safely, with undo.</p>
       <p>You may not need to rename anything. <a href="#setting">One Codex setting</a> brings descriptions back.</p>
     </div>
-    <div class="cmd"><pre tabindex="0" aria-label="Install commands">git clone &lt;repository-url&gt; triggerfix
+    <div class="cmd tall"><pre tabindex="0" aria-label="Install commands">git clone https://github.com/<wbr>VikramMenon09/triggerfix
 cd triggerfix
 npm install
 npm link</pre><button type="button" data-copy aria-label="Copy install commands">Copy</button></div>
@@ -74,7 +74,7 @@ npm link</pre><button type="button" data-copy aria-label="Copy install commands"
     </li>
     <li>
       <div><h3>Install</h3><p>It isn’t on npm, so install it from a copy of the repository. <code>npm link</code> makes the <code>triggerfix</code> command available everywhere.</p></div>
-      <div class="cmd"><pre tabindex="0" aria-label="Install commands">git clone &lt;repository-url&gt; triggerfix
+      <div class="cmd tall"><pre tabindex="0" aria-label="Install commands">git clone https://github.com/<wbr>VikramMenon09/triggerfix
 cd triggerfix
 npm install
 npm link</pre><button type="button" data-copy aria-label="Copy install commands">Copy</button></div>
@@ -121,7 +121,7 @@ npm link</pre><button type="button" data-copy aria-label="Copy install commands"
     <figure><figcaption>Without descriptions, the default since 0.176.0</figcaption>
     <pre class="out" tabindex="0" aria-label="Skill list without descriptions"><!--LIST:off--><span class="row">- <b>falcon</b>: (file: r1/falcon/SKILL.md)</span><span class="row">- <b>fix-flaky-tests</b>: (file: r1/fix-flaky-tests/SKILL.md)</span><span class="row">- <b>lantern</b>: (file: r1/lantern/SKILL.md)</span><span class="row">- <b>pdf</b>: (file: r1/pdf/SKILL.md)</span><span class="row">- <b>release</b>: (file: r1/release/SKILL.md)</span><!--/LIST--></pre></figure>
   </div>
-  <p class="note">Both lists were printed by Codex itself, using <code>codex debug prompt-input</code> in CLI 0.174.0 with the setting off and then on. Read <a href="https://developers.openai.com/codex/skills">OpenAI’s documentation of the change</a>.</p>
+  <p class="note">Both lists were printed by Codex itself, using <code>codex debug prompt-input</code> in CLI 0.174.0 with <code>omit_skill_descriptions</code> off and then on. Read <a href="https://developers.openai.com/codex/skills">OpenAI’s documentation of the change</a>.</p>
 </section>
 
 <section class="setting" id="setting" aria-labelledby="h-set">
@@ -149,7 +149,7 @@ omit_skill_descriptions = false</pre><button type="button" data-copy aria-label=
 <section class="limits" id="limits" aria-labelledby="h-lim">
   <h2 id="h-lim">Limits</h2>
   <dl>
-    <div><dt>No measured effect on triggering</dt><dd>We checked what Codex sends the model. We haven’t measured how much more often a renamed skill gets picked.</dd></div>
+    <div><dt>Effect on triggering not measured</dt><dd>We checked what Codex sends the model. We haven’t measured whether a renamed skill gets picked more often.</dd></div>
     <div><dt>Word rules, in English</dt><dd>The check is a set of word rules, not a model, so it can be wrong both ways. Treat suggestions as drafts. If a description isn’t in English, it judges the name alone or says it isn’t sure.</dd></div>
     <div><dt>Linked and managed skills</dt><dd>It leaves symlinked skills alone, and skips skills managed by git or a plugin unless you ask.</dd></div>
     <div><dt>References outside the folder</dt><dd>Mentions in <code>AGENTS.md</code>, or a Codex setting that turns a skill off by name, are yours to update.</dd></div>
@@ -160,6 +160,7 @@ omit_skill_descriptions = false</pre><button type="button" data-copy aria-label=
 </main>
 
 <footer><p>Triggerfix is an independent project. It isn’t made or endorsed by OpenAI or NVIDIA.</p></footer>
+<p class="sr" id="copy-status" role="status"></p>
 <script src="main.js"></script>
 </body>
 </html>
