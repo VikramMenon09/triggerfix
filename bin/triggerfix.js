@@ -90,7 +90,7 @@ function showPlan(p, skipped) {
 }
 
 // Safe to paste into a shell whatever the folder is called.
-const quoted = (s) => (/^[\w@%+:,./-]+$/.test(s) ? s : `'${safe(s).replace(/'/g, "'\\''")}'`);
+const quoted = (s) => (/^[\w@%+:,./-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
 
 async function main() {
   let args;
@@ -154,7 +154,7 @@ async function main() {
     if (!/^y(es)?$/i.test(answer.trim())) return console.log('Nothing was changed.');
   }
   apply(p);
-  console.log(`\nRenamed ${renames.length}. To put it back: triggerfix undo ${quoted(folder)}`);
+  console.log(`\nRenamed ${renames.length}. To put it back: triggerfix undo ${/[\p{Cc}\p{Cf}]/u.test(folder) ? '<the same folder>' : quoted(folder)}`);
   console.log('Not checked: references outside this folder, such as AGENTS.md, scripts, or a\n[[skills.config]] entry in ~/.codex/config.toml that turns one of these skills off by name or path.');
 }
 

@@ -35,32 +35,64 @@ Descriptions then share the skill list's budget, which is up to 2% of the model'
 goes over, Codex shortens descriptions first and then leaves some skills out. Renaming makes more sense if you have a
 lot of skills, or if you share them with people whose settings you don't control.
 
-## Install
+## Setup
 
-Needs Node 20 or later. It isn't on npm, so install it from a copy of this repository:
+### 1. Requirements
+
+Node 20 or later, npm and git. Tested on macOS only.
 
 ```bash
-git clone <this repository's URL> triggerfix
+node --version
+```
+
+### 2. Install
+
+It isn't on npm, so install it from a copy of this repository. `npm link` makes the `triggerfix` command available
+everywhere.
+
+```bash
+git clone <repository-url> triggerfix
 cd triggerfix
 npm install
 npm link
 ```
 
-To let your agent run it for you, copy the skill too:
+### 3. First check
+
+Point it at your skills folder. This step only reads.
+
+```bash
+triggerfix ~/.agents/skills
+```
+
+### 4. Apply
+
+Shows every line it will change, then asks before renaming anything.
+
+```bash
+triggerfix ~/.agents/skills --apply
+```
+
+Add `--only pdf` to rename some of the skills, or `--name falcon=deploy-payments` to choose a name yourself.
+
+### 5. Undo
+
+Puts the last rename back, byte for byte.
+
+```bash
+triggerfix undo ~/.agents/skills
+```
+
+### Run it from your agent
+
+Optional. This skill lets your agent run the check and ask you before it renames anything. Run this from the
+`triggerfix` folder:
 
 ```bash
 cp -R skills/rename-vague-skills ~/.agents/skills/
 ```
 
-## Use
-
-```bash
-triggerfix ~/.agents/skills                     # check only, changes nothing
-triggerfix ~/.agents/skills --apply             # show every change, ask, then rename
-triggerfix ~/.agents/skills --apply --only pdf  # just this one
-triggerfix ~/.agents/skills --apply --name falcon=deploy-payments   # your own choice of name
-triggerfix undo ~/.agents/skills                # put the last rename back, byte for byte
-```
+## Options and results
 
 `--json` prints the check for scripts and agents. `--yes` skips the question.
 

@@ -11,6 +11,8 @@ const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const lstat = (p) => fs.lstatSync(p, { throwIfNoEntry: false });
 const sameFile = (a, b) => Boolean(a && b && a.ino === b.ino && a.dev === b.dev);
 const real = (p) => { try { return fs.realpathSync.native(p); } catch { return null; } };
+// True when no part of this path is a link. Keeps the spelling it was given, so "bb" still matches a folder shown as "Bb".
+const unlinked = (p) => { try { return fs.realpathSync(p) === p; } catch { return false; } };
 const within = (p, dir) => p === dir || p.startsWith(dir + path.sep);
 const same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
 
@@ -55,7 +57,8 @@ function linkInto(root, folder, links) {
   const pointsIn = (file) => {
     const next = path.resolve(path.dirname(file), fs.readlinkSync(file));
     const target = real(file);
-    return Boolean((target && within(target, dir)) || (within(next, dir) && lstat(next)));
+    if (target && within(target, dir)) return true;
+    try { return within(next, dir) && Boolean(lstat(next)); } catch { return false; } // a loop, or a path through a file
   };
   // A relative link that never steps out of its own skill moves with it.
   const staysHome = (file) => {
@@ -67,7 +70,9 @@ function linkInto(root, folder, links) {
   for (const base of new Set([os.homedir(), path.dirname(path.dirname(root))])) {
     for (const agent of ['.claude', '.codex', '.agents', '.cursor']) {
       const other = path.join(base, agent, 'skills');
-      for (const entry of real(other) ? fs.readdirSync(other) : []) {
+      let entries = [];
+      try { entries = fs.readdirSync(other); } catch { /* missing or not readable, so that agent has no working links here */ }
+      for (const entry of entries) {
         const file = path.join(other, entry);
         if (lstat(file)?.isSymbolicLink() && pointsIn(file)) return file;
       }
@@ -135,10 +140,13 @@ function findReferences(root, renames, skills, includeManaged) {
   const names = renames.flatMap((r) => [...new Set([r.folder, r.name])].map((old) => {
     const bytes = latin1(old);
     const pattern = new RegExp(`(?<![A-Za-z0-9_-])${bytes.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`, 'g');
-    return { r, old, length: bytes.length, longer: known.filter((k) => k !== bytes && k.startsWith(bytes)), pattern, assigned: new RegExp(`(?<![A-Za-z0-9_-])${bytes.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}=`), unique: skills.filter((s) => s.name === old).length === 1 };
+    return { r, old, length: bytes.length, longer: known.filter((k) => k !== bytes && k.startsWith(bytes)), pattern, assigned: new RegExp(`(?<![A-Za-z0-9_-])${bytes.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*=`), unique: skills.filter((s) => s.name === old).length === 1 };
   }));
-  for (const { file, link } of walk(root)) {
-    if (link) continue;
+  for (const found of walk(root)) {
+    if (found.link) continue;
+    // "skill.md" and "SKILL.md" are one file on most Macs, and must not be edited twice.
+    const usual = path.join(path.dirname(found.file), 'SKILL.md');
+    const file = sameFile(lstat(found.file), lstat(usual)) ? usual : found.file;
     let buffer;
     try {
       if (fs.statSync(file).size > MAX_TEXT) {
@@ -154,7 +162,6 @@ function findReferences(root, renames, skills, includeManaged) {
       if (/^(\xff\xfe|\xfe\xff)/.test(buffer.toString('latin1', 0, 2))) unchecked.push(`${path.relative(root, file)} (UTF-16)`);
       continue;
     }
-    if (path.basename(file) === 'SKILL.md') buffers.set(file, buffer);
     const owner = ownerOf(path.dirname(file));
     const owned = owner && !(includeManaged && !owner.startsWith('Codex'));
     const markdown = /\.(md|mdx)$/i.test(file);
@@ -165,24 +172,23 @@ function findReferences(root, renames, skills, includeManaged) {
     text.split('\n').forEach((line, index) => {
       const start = at;
       at += line.length + 1;
-      // A block can open on a list line, but only a bare line closes it.
-      const tick = markdown && line.match(fence ? /^\s*(?:>\s*)*(`{3,}|~{3,})\s*([^\s`]*)/ : /^\s*(?:(?:>|[-*+]|\d+[.)])\s*)*(`{3,}|~{3,})\s*([^\s`]*)/);
+      // A block can open on a list line, but only a bare line closes it. ```code``` on one line is neither.
+      const tick = markdown && line.match(fence ? /^\s*(?:>\s*)*(`{3,}(?!.*`)|~{3,})\s*(\S*)/ : /^\s*(?:(?:>|[-*+]|\d+[.)])\s*)*(`{3,}(?!.*`)|~{3,})\s*(\S*)/);
       if (tick && !fence) fence = { mark: tick[1], info: tick[2] };
       else if (tick && !tick[2] && tick[1].startsWith(fence.mark)) fence = null;
       for (const { r, old, length, longer, pattern, assigned, unique } of names) {
         for (const m of line.matchAll(pattern)) {
-          if (longer.some((k) => line.startsWith(k, m.index))) continue; // that is another skill's name
-          if (wordByte(line.slice(0, m.index), true) || wordByte(line.slice(m.index + length), false)) continue;
+          if (longer.some((k) => line.startsWith(k, m.index) && !/^[A-Za-z0-9_-]/.test(line.slice(m.index + k.length)))) continue; // that is another skill's name
+          const partOfWord = wordByte(line.slice(0, m.index), true) || wordByte(line.slice(m.index + length), false);
           const prefix = line.slice(0, m.index).match(/[^\s"'`()<>[\]]*$/)[0];
           const isPath = old === r.folder && !/^\.\w/.test(line.slice(m.index + length)) && leadsToRoot(prefix, file, root);
           // "$release" can be a shell variable: not in a labelled block, not as a path, not where the file assigns it.
           const isInvoke = old === r.name && unique && invokes && !fence?.info && prefix === '$' && line[m.index + length] !== '/' && !assigned.test(text);
           const place = { file, line: index + 1, text: Buffer.from(line, 'latin1').toString('utf8').trim() };
-          if (!owned && (isPath || isInvoke)) {
+          if (!owned && !partOfWord && (isPath || isInvoke)) {
             edits.push({ ...place, start: start + m.index, end: start + m.index + length, to: r.to });
             buffers.set(file, buffer);
-          }
-          else if (!(path.basename(file) === 'SKILL.md' && /^name:/.test(line))) manual.push(place);
+          } else if (!(path.basename(file) === 'SKILL.md' && /^name:/.test(line))) manual.push(place);
         }
       }
     });
@@ -198,7 +204,8 @@ export function plan({ root, skills }, renames, { includeManaged = false } = {})
   for (const e of edits) byFile.set(e.file, [...(byFile.get(e.file) ?? []), e]);
   for (const r of renames) {
     const file = path.join(root, r.folder, 'SKILL.md');
-    const at = buffers.has(file) && withName(buffers.get(file), r.to);
+    if (!buffers.has(file)) buffers.set(file, fs.readFileSync(file));
+    const at = withName(buffers.get(file), r.to);
     if (!at) throw new Error(`${path.relative(root, file)} changed while it was being read. Nothing was renamed.`);
     byFile.set(file, [...(byFile.get(file) ?? []).filter((e) => e.end <= at.start || e.start >= at.end), { ...at, to: r.to }]);
   }
@@ -252,7 +259,7 @@ export const apply = (p) => locked(p.root, (dir) => applyIn(dir, p));
 function applyIn(dir, { root, renames, changes }) {
   for (const c of changes) {
     const file = path.join(root, c.file);
-    if (real(file) !== file || !fs.readFileSync(file).equals(c.before)) throw new Error(`${c.file} changed while you were deciding. Nothing was renamed.`);
+    if (!unlinked(file) || !fs.readFileSync(file).equals(c.before)) throw new Error(`${c.file} changed while you were deciding. Nothing was renamed.`);
     try {
       fs.accessSync(file, fs.constants.W_OK);
     } catch {
@@ -286,10 +293,10 @@ function applyIn(dir, { root, renames, changes }) {
       undoSteps.push(() => fs.renameSync(to, from));
     }
   } catch (error) {
-    try {
-      for (const step of undoSteps.reverse()) step();
-    } catch (e) {
-      throw new Error(`${error.message}. Putting things back also failed: ${e.message}. Run "triggerfix undo" once that is fixed. The originals are saved in ${record}`);
+    // Every step gets its turn, so one file that cannot be put back does not strand the others.
+    const stuck = undoSteps.reverse().flatMap((step) => { try { step(); return []; } catch (e) { return [e.message]; } });
+    if (stuck.length) {
+      throw new Error(`${error.message}. Putting things back also failed: ${stuck.join('; ')}. Run "triggerfix undo" once that is fixed. The originals are saved in ${record}`);
     }
     fs.rmSync(record);
     throw new Error(`${error.message}. Everything was put back.`);
@@ -331,7 +338,7 @@ function undoIn(dir, root) {
   const restore = files.map((f) => {
     const [top, ...rest] = f.path.split(path.sep);
     const now = path.join(root, moved.find((r) => r.from === top)?.to ?? top, ...rest);
-    if (real(now) !== now || !lstat(now).isFile()) throw new Error(`${path.relative(root, now)} is missing or is now a link. Nothing was changed.`);
+    if (!unlinked(now) || !lstat(now).isFile()) throw new Error(`${path.relative(root, now)} is missing or is now a link. Nothing was changed.`);
     const before = Buffer.from(f.before, 'base64');
     const current = fs.readFileSync(now);
     if (sha(current) !== f.after && !current.equals(before)) throw new Error(`${path.relative(root, now)} was edited after the rename. Undo would lose that edit, so nothing was changed.`);

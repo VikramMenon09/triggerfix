@@ -441,3 +441,75 @@ test('the printed undo command is safe to paste', (t) => {
   const line = run(root, '--apply', '--yes').stdout.match(/triggerfix undo (.*)/)[1];
   assert.equal(spawnSync('sh', ['-c', `printf %s ${line}`], { encoding: 'utf8' }).stdout, root);
 });
+
+test('undo repairs a cut-off rename that only changed upper and lower case', (t) => {
+  const root = make(t, { 'Bb/SKILL.md': md('Bb', NOTES), 'aa/SKILL.md': md('aa', DEPLOY) });
+  if (!fs.existsSync(path.join(root, 'bb'))) return t.skip('case-sensitive disk');
+  const before = snapshot(root);
+  assert.equal(run(root, '--apply', '--yes', '--name', 'Bb=bb', '--name', 'aa=deploy-payments').status, 0);
+  fs.renameSync(path.join(root, 'bb'), path.join(root, 'Bb'));
+  const r = run('undo', root);
+  assert.equal(r.status, 0, r.all);
+  assert.deepEqual(snapshot(root), before);
+});
+
+test('one odd file or link does not block a rename', (t) => {
+  const odd = {
+    'lower-case skill.md': (root) => fs.renameSync(path.join(root, 'release/SKILL.md'), path.join(root, 'release/skill.md')),
+    'NUL byte': (root) => fs.appendFileSync(path.join(root, 'release/SKILL.md'), '\0'),
+    'looping link': (root) => fs.symlinkSync('loop/x', path.join(root, 'release/loop')),
+    'link through a file': (root) => fs.symlinkSync('../release/SKILL.md/x', path.join(root, 'other/l')),
+    'agent folder that is a file': (root) => { fs.mkdirSync(path.join(root, '../../.cursor')); fs.writeFileSync(path.join(root, '../../.cursor/skills'), ''); },
+  };
+  for (const [what, prepare] of Object.entries(odd)) {
+    const root = make(t, { 'release/SKILL.md': md('release', NOTES, 'Use $release.\n'), 'other/SKILL.md': md('other', DEPLOY) });
+    prepare(root);
+    if (!fs.existsSync(path.join(root, 'release/SKILL.md'))) continue; // case-sensitive disk
+    const bytes = read(root, 'release/SKILL.md');
+    const r = run(root, '--apply', '--yes', '--name', 'release=write-release-notes', '--name', 'other=deploy-payments');
+    assert.match(r.stdout, /Renamed 2\./, `${what}: ${r.all}`);
+    assert.match(read(root, 'write-release-notes/SKILL.md'), /^---\nname: write-release-notes\n/, what);
+    undo(root);
+    assert.equal(read(root, 'release/SKILL.md'), bytes, what);
+  }
+});
+
+test('unusual ways of writing a name are changed correctly or listed', (t) => {
+  const root = make(t, {
+    'release/SKILL.md': md('release', NOTES), 'release a/x.txt': 'x',
+    'a/SKILL.md': md('a', NOTES, '- ```npm test``` first\n- Then $release\n```\nmid $release\n```\n```bash\necho $release\n```\nUse $release and stop. 请使用$release技能\n'),
+    'b/SKILL.md': md('b', NOTES, '```\n$release = 5\n```\n'),
+  });
+  const { stdout } = run(root, '--apply', '--yes', '--name', 'release=write-release-notes');
+  assert.match(read(root, 'a/SKILL.md'), /Then \$write-release-notes\n```\nmid \$write-release-notes\n```\n```bash\necho \$release\n```\nUse \$write-release-notes and stop. 请使用\$release技能\n$/);
+  assert.match(read(root, 'b/SKILL.md'), /\$release = 5/);
+  assert.match(stdout, /请使用\$/);
+  assert.match(stdout, /b\/SKILL.md:\d+  \$release = 5/);
+});
+
+test('putting things back tries every file and keeps an edit made mid-run', (t) => {
+  if (process.getuid?.() === 0) return t.skip('root ignores file modes');
+  const root = make(t, { 'aa/SKILL.md': md('aa', DEPLOY), 'bb/SKILL.md': md('bb', DEPLOY), 'cc/SKILL.md': md('cc', DEPLOY) });
+  const p = planned(root, { aa: 'write-a', bb: 'write-b', cc: 'write-c' });
+  const first = read(root, 'aa/SKILL.md');
+  const realRead = fs.readFileSync;
+  let seen = 0;
+  fs.readFileSync = (f, ...rest) => {
+    if (f === path.join(root, 'cc/SKILL.md') && ++seen === 2) { // right before the last write
+      fs.writeFileSync(path.join(root, 'bb/SKILL.md'), 'my edit');
+      fs.writeFileSync(f, 'another edit');
+    }
+    return realRead(f, ...rest);
+  };
+  try { assert.throws(() => apply(p), /Putting things back also failed: .*bb\/SKILL.md was edited/); } finally { fs.readFileSync = realRead; }
+  assert.equal(read(root, 'aa/SKILL.md'), first);
+  assert.equal(read(root, 'bb/SKILL.md'), 'my edit');
+  assert.equal(read(root, 'cc/SKILL.md'), 'another edit');
+});
+
+test('the printed undo command keeps repeated spaces', (t) => {
+  const root = path.join(path.dirname(make(t, {})), 'my  skills');
+  fs.mkdirSync(path.join(root, 'release'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'release/SKILL.md'), md('release', NOTES));
+  assert.ok(run(root, '--apply', '--yes').stdout.includes(`triggerfix undo '${root}'`));
+});
