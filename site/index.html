@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triggerfix: rename agent skills Codex can't place</title>
+<meta name="description" content="A command-line tool that finds agent skills whose name doesn't say what they do, suggests a clearer one, and renames them with undo.">
+<meta name="theme-color" content="#79c2a4">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/overpass-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="nickel" x1="0" x2="1"><stop offset="0" stop-color="#8d9793"/><stop offset=".35" stop-color="#e9eeeb"/><stop offset=".7" stop-color="#b9c3be"/><stop offset="1" stop-color="#7c8783"/></linearGradient>
+    <linearGradient id="brass" x1="0" x2="1"><stop offset="0" stop-color="#a87a1c"/><stop offset=".35" stop-color="#f3d67e"/><stop offset=".7" stop-color="#d3a53a"/><stop offset="1" stop-color="#916714"/></linearGradient>
+    <symbol id="key-a" viewBox="0 0 90 250">
+      <path fill-rule="evenodd" d="M45 2c25 0 41 17 41 40 0 20-12 34-28 38v142l-13 24-13-24V80C16 76 4 62 4 42 4 19 20 2 45 2Zm0 12a11 11 0 1 0 0 22 11 11 0 0 0 0-22Z"/>
+      <path class="cut" d="M58 150l-9 7 9 7v8l-13 8 13 8v7l-7 6 7 6v8l-10 8 10 4v-69Z"/><path class="line" d="M41 92v128"/>
+    </symbol>
+    <symbol id="key-b" viewBox="0 0 90 250">
+      <path fill-rule="evenodd" d="M24 4h42l20 22v30L66 80h-7v146l-8 20H39l-8-20V80h-7L4 56V26L24 4Zm21 11a11 11 0 1 0 0 22 11 11 0 0 0 0-22Z"/>
+      <path class="cut" d="M31 156l11 6-11 7v9l7 6-7 6v9l12 7-12 7v7l6 4-6 5v-73Z"/><path class="line" d="M49 92v132"/>
+    </symbol>
+    <symbol id="key-c" viewBox="0 0 90 250">
+      <path fill-rule="evenodd" d="M45 3c13 0 21 8 22 18 11 1 19 10 19 21s-9 21-21 21c-3 0-5 0-7-1v100h24v18H70v14h12v18H58v26l-6 12H38l-6-12V62c-2 1-4 1-7 1C13 63 4 54 4 42s8-20 19-21C24 11 32 3 45 3Zm0 11a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z"/>
+      <path class="line" d="M45 74v156"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <a class="brand" href="#main">Triggerfix</a>
+  <nav aria-label="Page"><a class="wide" href="#how">How it works</a><a class="wide" href="#setting">Do you need it?</a><a href="#install">Install</a></nav>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <div class="hero-copy">
+    <h1 id="h1">Codex reads the tag, not the door.</h1>
+    <div class="hero-side">
+      <p>By default, Codex CLI now shows the model each skill’s name but not its description. Triggerfix finds the names that don’t say what the skill does, suggests better ones, and renames them for you, with undo.</p>
+      <p class="actions"><a class="btn" href="#install">Install it</a><a class="link" href="#video">Watch the video, 0:38</a></p>
+    </div>
+  </div>
+
+  <div class="cabinet" data-cabinet>
+    <div class="rail">
+      <button class="relabel" type="button" data-relabel aria-pressed="false"><span data-relabel-text>Relabel the keys</span></button>
+      <p class="opens" aria-live="polite"><span data-opens-label>Pick a key to see what it opens.</span></p>
+    </div>
+    <ul class="hooks">
+      <!--KEYS--><li><button type="button" class="key " style="--tag:var(--red)" aria-pressed="false" data-old="falcon" data-new="deploy-payments-service" data-does="Deploy the payments service to staging and run its smoke tests."><i class="ring"></i><svg aria-hidden="true"><use href="#key-a"/></svg><span class="tag"><span class="insert"><span>falcon</span></span></span></button></li>
+      <li><button type="button" class="key brass" style="--tag:var(--yellow)" aria-pressed="false" data-old="release" data-new="write-release-notes" data-does="Write release notes from merged pull requests. Use when a version is about to ship."><i class="ring"></i><svg aria-hidden="true"><use href="#key-b"/></svg><span class="tag"><span class="insert"><span>release</span></span></span></button></li>
+      <li><button type="button" class="key " style="--tag:var(--blue)" aria-pressed="false" data-old="lantern" data-new="audit-web-pages" data-does="Audit web pages for accessibility problems and list the fixes."><i class="ring"></i><svg aria-hidden="true"><use href="#key-c"/></svg><span class="tag"><span class="insert"><span>lantern</span></span></span></button></li>
+      <li><button type="button" class="key brass" style="--tag:var(--white)" aria-pressed="false" data-old="pdf" data-new="read-pdf-files" data-does="Use when tasks involve reading, creating, or reviewing PDF files where layout matters."><i class="ring"></i><svg aria-hidden="true"><use href="#key-a"/></svg><span class="tag"><span class="insert"><span>pdf</span></span></span></button></li>
+      <li><button type="button" class="key " style="--tag:var(--green)" aria-pressed="false" data-old="fix-flaky-tests" data-new="fix-flaky-tests" data-does="Find tests that fail at random and fix the cause."><i class="ring"></i><svg aria-hidden="true"><use href="#key-b"/></svg><span class="tag"><span class="insert"><span>fix-<wbr>flaky-<wbr>tests</span></span></span></button></li><!--/KEYS-->
+    </ul>
+  </div>
+</section>
+
+<section class="register" id="how" aria-labelledby="h-reg">
+  <div class="intro">
+    <h2 id="h-reg">Codex stopped listing the descriptions</h2>
+    <p>Codex CLI 0.175.0 gave the model each skill’s name, location and description up front. From 0.176.0 it lists only the name and location by default, to keep the first prompt short. OpenAI’s own advice for a skill that gets missed is to call it yourself or rename it.</p>
+  </div>
+  <figure class="sheet">
+    <figcaption>With descriptions</figcaption>
+    <pre tabindex="0" aria-label="Skill list with descriptions"><!--LIST:on--><span class="row">- <b>falcon</b>: Deploy the payments service to staging and run its smoke tests. (file: r1/falcon/SKILL.md)</span><span class="row">- <b>fix-flaky-tests</b>: Find tests that fail at random and fix the cause. (file: r1/fix-flaky-tests/SKILL.md)</span><span class="row">- <b>lantern</b>: Audit web pages for accessibility problems and list the fixes. (file: r1/lantern/SKILL.md)</span><span class="row">- <b>pdf</b>: Use when tasks involve reading, creating, or reviewing PDF files where layout matters. (file: r1/pdf/SKILL.md)</span><span class="row">- <b>release</b>: Write release notes from merged pull requests. Use when a version is about to ship. (file: r1/release/SKILL.md)</span><!--/LIST--></pre>
+  </figure>
+  <figure class="sheet blank">
+    <figcaption>What the model gets now</figcaption>
+    <pre tabindex="0" aria-label="Skill list without descriptions"><!--LIST:off--><span class="row">- <b>falcon</b>: (file: r1/falcon/SKILL.md)</span><span class="row">- <b>fix-flaky-tests</b>: (file: r1/fix-flaky-tests/SKILL.md)</span><span class="row">- <b>lantern</b>: (file: r1/lantern/SKILL.md)</span><span class="row">- <b>pdf</b>: (file: r1/pdf/SKILL.md)</span><span class="row">- <b>release</b>: (file: r1/release/SKILL.md)</span><!--/LIST--></pre>
+  </figure>
+  <p class="source">Both lists were printed by Codex itself, using <code>codex debug prompt-input</code> in CLI 0.174.0 with the setting off and then on. The skills are examples that ship with Triggerfix. Read <a href="https://developers.openai.com/codex/skills">OpenAI’s documentation of the change</a>.</p>
+</section>
+
+<section class="steps" aria-label="Check, rename, undo">
+  <div class="step">
+    <div class="intro"><h2>Check the names</h2><p>This only reads. Each flagged skill comes with the reason and, where the description makes one possible, a suggested name.</p></div>
+    <pre class="out" tabindex="0" aria-label="Output of the check"><!--OUT:check--><span class="ln" style="--in:0ch"><span class="o-cmd">$ triggerfix .agents/skills</span></span><span class="ln" style="--in:0ch"><span class="o-bold">5 skills</span> in .agents/skills</span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch"><span class="o-red">VAGUE</span>  <span class="o-bold">falcon</span></span><span class="ln" style="--in:8ch">  why   none of its words appear in the description</span><span class="ln" style="--in:8ch">  does  Deploy the payments service to staging and run its smoke tests.</span><span class="ln" style="--in:8ch">  try   <span class="o-green">deploy-payments-service</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch"><span class="o-red">VAGUE</span>  <span class="o-bold">lantern</span></span><span class="ln" style="--in:8ch">  why   none of its words appear in the description</span><span class="ln" style="--in:8ch">  does  Audit web pages for accessibility problems and list the fixes.</span><span class="ln" style="--in:8ch">  try   <span class="o-green">audit-web-pages</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch"><span class="o-yellow">UNCLEAR</span>  <span class="o-bold">pdf</span></span><span class="ln" style="--in:8ch">  why   names a topic ("pdf") but not what the skill does with it</span><span class="ln" style="--in:8ch">  does  Use when tasks involve reading, creating, or reviewing PDF files where layout matters.</span><span class="ln" style="--in:8ch">  try   <span class="o-green">read-pdf-files</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch"><span class="o-yellow">UNCLEAR</span>  <span class="o-bold">release</span></span><span class="ln" style="--in:8ch">  why   names a topic ("release") but not what the skill does with it</span><span class="ln" style="--in:8ch">  does  Write release notes from merged pull requests. Use when a version is about to ship.</span><span class="ln" style="--in:8ch">  try   <span class="o-green">write-release-notes</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch"><span class="o-green">CLEAR</span>  fix-flaky-tests</span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch">Nothing was changed. Suggestions are drafts built from each description, so read them first.</span><span class="ln" style="--in:16ch">To rename:      triggerfix &lt;folder&gt; <span class="flag">--apply</span></span><span class="ln" style="--in:16ch">To not rename:  Codex CLI 0.176.0 and later leaves descriptions out of the model's first skill list.</span><span class="ln" style="--in:16ch">                Set omit_skill_descriptions = false under [features] in ~/.codex/config.toml</span><span class="ln" style="--in:16ch">                and restart Codex to bring them back. They then share the list's budget,</span><span class="ln" style="--in:16ch">                2% of the model's context window by default.</span><!--/OUT--></pre>
+  </div>
+  <div class="step">
+    <div class="intro"><h2>See every line before it changes</h2><p>The folder and the <code>name</code> field change together. Clear references in your other skills follow. Anything that might just be an ordinary word is listed and left for you.</p></div>
+    <pre class="out" tabindex="0" aria-label="Output of a rename"><!--OUT:apply--><span class="ln" style="--in:0ch"><span class="o-cmd">$ triggerfix .agents/skills <span class="flag">--apply</span> <span class="flag">--yes</span> <span class="flag">--only</span> falcon,release</span></span><span class="ln" style="--in:0ch"><span class="o-red">falcon</span> → <span class="o-green">deploy-payments-service</span></span><span class="ln" style="--in:0ch"><span class="o-red">release</span> → <span class="o-green">write-release-notes</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:2ch">  falcon/SKILL.md</span><span class="ln" style="--in:9ch"><span class="o-red">     2 - name: falcon</span></span><span class="ln" style="--in:9ch"><span class="o-green">     2 + name: deploy-payments-service</span></span><span class="ln" style="--in:9ch"><span class="o-red">     6 - Run the smoke tests, then draft the notes with $release. See [the notes skill](../release/SKILL.md).</span></span><span class="ln" style="--in:9ch"><span class="o-green">     6 + Run the smoke tests, then draft the notes with $write-release-notes. See [the notes skill](../write-release-notes/SKILL.md).</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:2ch">  release/SKILL.md</span><span class="ln" style="--in:9ch"><span class="o-red">     2 - name: release</span></span><span class="ln" style="--in:9ch"><span class="o-green">     2 + name: write-release-notes</span></span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch">These also mention an old name. They may just be ordinary words, so they stay as they are:</span><span class="ln" style="--in:2ch">  release/SKILL.md:3  description: Write release notes from merged pull requests. Use when a version …</span><span class="ln" style="--in:0ch"></span><span class="ln" style="--in:0ch">Renamed 2. To put it back: triggerfix undo ".agents/skills"</span><span class="ln" style="--in:0ch">Not checked: references outside this folder, such as AGENTS.md, scripts, or a</span><span class="ln" style="--in:0ch">[[skills.config]] entry in ~/.codex/config.toml that turns one of these skills off by name or path.</span><!--/OUT--></pre>
+  </div>
+  <div class="step">
+    <div class="intro"><h2>Put it all back</h2><p>Undo restores the last rename byte for byte. If you’ve edited a renamed file since then, it stops and tells you.</p></div>
+    <pre class="out" tabindex="0" aria-label="Output of undo"><!--OUT:undo--><span class="ln" style="--in:0ch"><span class="o-cmd">$ triggerfix undo .agents/skills</span></span><span class="ln" style="--in:0ch">deploy-payments-service → <span class="o-green">falcon</span></span><span class="ln" style="--in:0ch">write-release-notes → <span class="o-green">release</span></span><span class="ln" style="--in:0ch">Put back 2 files, byte for byte.</span><!--/OUT--></pre>
+  </div>
+</section>
+
+<section class="setting" id="setting" aria-labelledby="h-set">
+  <div>
+    <h2 id="h-set">One setting might be all you need</h2>
+    <p>You can bring descriptions back without renaming anything. Add this to <code>~/.codex/config.toml</code> and restart Codex.</p>
+    <pre class="config" tabindex="0" aria-label="Codex setting">[features]
+omit_skill_descriptions = false</pre>
+  </div>
+  <div class="tradeoff">
+    <p>Descriptions then share the skill list’s budget, 2% of the model’s context window by default. If the list runs over, Codex shortens descriptions, then leaves skills out.</p>
+    <p>Rename instead if you have a lot of skills, or if other people install yours and you can’t change their settings.</p>
+  </div>
+</section>
+
+<section class="film" id="video" aria-labelledby="h-vid">
+  <h2 id="h-vid">Watch it work</h2>
+  <video controls preload="none" playsinline width="1920" height="1080" poster="poster.jpg" aria-describedby="vid-note"><source src="launch.mp4" type="video/mp4"></video>
+  <p id="vid-note">38 seconds, with music. The words are on screen, and there’s no voiceover.</p>
+</section>
+
+<section class="limits" aria-labelledby="h-lim">
+  <h2 id="h-lim">What it won’t do</h2>
+  <dl>
+    <div><dt>Promise more triggering</dt><dd>We checked what Codex sends the model. We haven’t measured how much more often a renamed skill gets picked.</dd></div>
+    <div><dt>Understand meaning</dt><dd>It’s a set of English word rules, so it can be wrong both ways. Treat suggestions as drafts. For other languages it says it isn’t sure.</dd></div>
+    <div><dt>Touch what it doesn’t own</dt><dd>It leaves symlinked skills alone, and skips skills managed by git or a plugin unless you ask.</dd></div>
+    <div><dt>See outside the folder</dt><dd>Mentions in <code>AGENTS.md</code>, or a Codex setting that turns a skill off by name, are yours to update.</dd></div>
+    <div><dt>Check that skills load</dt><dd>NVIDIA’s <a href="https://docs.nvidia.com/skills/skillevaluator/harness-check.md">harness check</a> does that for seven agents. Triggerfix only looks at whether the name makes sense.</dd></div>
+  </dl>
+</section>
+
+<section class="install" id="install" aria-labelledby="h-ins">
+  <div class="intro">
+    <h2 id="h-ins">Install it</h2>
+    <p>You need Node 20 or later. It’s free, MIT licensed, and has been tested on macOS.</p>
+  </div>
+  <div class="cmds">
+    <div class="cmd"><pre tabindex="0" aria-label="Install commands">git clone &lt;repository-url&gt; triggerfix
+cd triggerfix
+npm install
+npm link</pre><button type="button" data-copy>Copy</button></div>
+    <p>Then check the skills you already have. Nothing changes until you add <code>--apply</code>.</p>
+    <div class="cmd"><pre tabindex="0" aria-label="Check command">triggerfix ~/.agents/skills</pre><button type="button" data-copy>Copy</button></div>
+    <p>To have your agent do it, and ask you first, add the skill.</p>
+    <div class="cmd"><pre tabindex="0" aria-label="Skill install command">cp -R skills/rename-vague-skills ~/.agents/skills/</pre><button type="button" data-copy>Copy</button></div>
+  </div>
+</section>
+</main>
+
+<footer><p>Triggerfix is an independent project. It isn’t made or endorsed by OpenAI or NVIDIA.</p></footer>
+<script src="main.js"></script>
+</body>
+</html>

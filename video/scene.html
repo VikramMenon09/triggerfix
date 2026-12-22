@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Triggerfix launch video</title>
+<link rel="stylesheet" href="../site/style.css">
+<style>
+html, body { width: 1920px; height: 1080px; overflow: hidden; scroll-behavior: auto; }
+*, *::before { animation: none !important; transition: none !important; }
+.scene { position: absolute; inset: 0; overflow: hidden; }
+.cap { position: absolute; left: 110px; right: 110px; top: 84px; font: 850 104px/1.02 Overpass; letter-spacing: -.028em; text-wrap: balance; }
+.bar { position: absolute; left: -400px; right: -400px; top: 350px; height: 74px; background: var(--enamel-deep); box-shadow: 0 16px 26px -10px rgb(9 45 33 / .55); z-index: 2; }
+.cam { position: absolute; inset: 0; }
+.row5 { position: absolute; left: 90px; right: 90px; top: 420px; display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; clip-path: inset(0 -200px -300px -200px); }
+.row5 .key { zoom: 1.5; width: 13.2rem; margin: 0; }
+.row5 .insert { font-size: 1.5rem; }
+.paper { position: absolute; left: 110px; right: 110px; border: 4px solid var(--ink); border-radius: 18px; background: var(--paper); overflow: hidden; font: 600 22px/1.5 var(--mono); }
+.paper .line { display: block; white-space: pre; padding: 32px 36px 26px; border-top: 2px solid var(--rule); }
+.paper .line:first-child { border-top: 0; }
+.paper b { background: #ffe88a; }
+.term { padding: 34px 44px; white-space: pre; font-size: 29px; line-height: 1.6; }
+.term span.l { display: block; min-height: 1.6em; }
+.end { background: var(--red); color: #fff; }
+</style></head>
+<body>
+<div id="defs"></div>
+<div class="scene" id="cab" style="background:var(--enamel)"><p class="cap" id="cabcap"></p><div class="cam" id="cam"><div class="bar"></div><div class="row5" id="keys"></div></div></div>
+<div class="scene" id="list" style="background:#dcefe6"><p class="cap" id="listcap"></p><div class="paper" id="rows" style="top:400px"></div></div>
+<div class="scene" id="term" style="background:#dcefe6"><p class="cap" id="termcap"></p><div class="paper term" id="termbox" style="top:330px"></div></div>
+<div class="scene end" id="end"><p class="cap" id="endname" style="top:250px;font-size:250px">Triggerfix</p>
+<p class="cap" id="endline" style="top:560px;font-size:76px">Names that say what the skill does.</p>
+<p class="cap" id="endfree" style="top:860px;font-size:44px;font-weight:650;letter-spacing:-.01em">Free and MIT licensed. Prefer not to rename? One Codex setting brings descriptions back.</p></div>
+<script src="data.js"></script><script src="timeline.js"></script><script src="scene.js"></script>
+</body></html>
