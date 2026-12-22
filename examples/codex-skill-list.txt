@@ -1,0 +1,15 @@
+# Skill list lines from `codex debug prompt-input` (Codex CLI 0.174.0) with these example skills.
+
+## omit_skill_descriptions = false
+- falcon: Deploy the payments service to staging and run its smoke tests. (file: r1/falcon/SKILL.md)
+- fix-flaky-tests: Find tests that fail at random and fix the cause. (file: r1/fix-flaky-tests/SKILL.md)
+- lantern: Audit web pages for accessibility problems and list the fixes. (file: r1/lantern/SKILL.md)
+- pdf: Use when tasks involve reading, creating, or reviewing PDF files where layout matters. (file: r1/pdf/SKILL.md)
+- release: Write release notes from merged pull requests. Use when a version is about to ship. (file: r1/release/SKILL.md)
+
+## omit_skill_descriptions = true
+- falcon: (file: r1/falcon/SKILL.md)
+- fix-flaky-tests: (file: r1/fix-flaky-tests/SKILL.md)
+- lantern: (file: r1/lantern/SKILL.md)
+- pdf: (file: r1/pdf/SKILL.md)
+- release: (file: r1/release/SKILL.md)

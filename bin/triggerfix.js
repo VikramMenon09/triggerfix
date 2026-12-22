@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline/promises';
-import { parseArgs, styleText } from 'node:util';
+import { parseArgs } from 'node:util';
 import { scan } from '../src/scan.js';
 import { choose, plan, apply, undo } from '../src/rename.js';
 
@@ -22,7 +22,9 @@ The folder defaults to ~/.agents/skills, where Codex keeps your own skills.
   --json               print the check as JSON
   --version, --help`;
 
-const paint = (style, s) => styleText(style, s, { stream: process.stdout });
+const COLOUR = process.env.FORCE_COLOR || (process.stdout.isTTY && !process.env.NO_COLOR);
+const CODE = { bold: 1, red: 31, green: 32, yellow: 33, magenta: 35, cyan: 36 };
+const paint = (style, s) => (COLOUR ? `\u001b[${CODE[style]}m${s}\u001b[0m` : s);
 // Skill files can come from anyone. Without this, one could smuggle terminal control codes into the output.
 const safe = (s) => String(s).replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '\uFFFD').replace(/\s+/g, ' ');
 const short = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -33,8 +35,8 @@ function fail(message, code = 1) {
   process.exit(code);
 }
 
-function report({ root, skills }) {
-  console.log(`${paint('bold', `${skills.length} skill${skills.length === 1 ? '' : 's'}`)} in ${safe(root)}\n`);
+function report({ skills }, folder) {
+  console.log(`${paint('bold', `${skills.length} skill${skills.length === 1 ? '' : 's'}`)} in ${safe(folder)}\n`);
   if (!skills.length) return console.log('No folder here has a SKILL.md directly inside it.');
   for (const level of Object.keys(LABEL)) {
     const group = skills.filter((s) => s.level === level);
@@ -77,6 +79,10 @@ function showPlan(p, skipped) {
     for (const m of p.manual.slice(0, 20)) console.log(`  ${safe(m.file)}:${m.line}  ${short(safe(m.text), 80)}`);
     if (p.manual.length > 20) console.log(`  and ${p.manual.length - 20} more`);
   }
+  if (p.unchecked.length) {
+    console.log('\nNot checked for mentions:');
+    for (const f of p.unchecked) console.log(`  ${safe(f)}`);
+  }
   if (skipped.length) {
     console.log('\nSkipped:');
     for (const s of skipped) console.log(`  ${safe(s.folder)}: ${safe(s.why)}`);
@@ -117,7 +123,7 @@ async function main() {
 
   const result = scan(folder);
   if (o.json) return console.log(JSON.stringify(result, null, 2));
-  if (!o.apply) return report(result);
+  if (!o.apply) return report(result, folder);
 
   const wanted = new Map();
   for (const pair of o.name ?? []) {

@@ -34,8 +34,9 @@ const nameVerb = (w) => {
 
 export function isEnglish(text) {
   const w = words(text);
-  const hits = w.filter((x) => ENGLISH.has(x)).length + (VERB_FORMS.has(w[0]) ? 1 : 0);
-  return hits > 0 && hits / w.length >= 0.08;
+  // "Deploy applications." has no common words, but it opens with an English action.
+  if (VERB_FORMS.has(w[0]) && !(/er$/.test(w[0]) && !VERBS.includes(w[0]))) return true;
+  return w.filter((x) => ENGLISH.has(x)).length / w.length >= 0.08;
 }
 
 const fluff = (t) => GENERIC.has(norm(t)) || STOP.has(t);
@@ -50,8 +51,8 @@ export function judge(name, description) {
   if (!nouns.length) return { level: 'vague', reason: `says "${verb}" but not what it works on` };
   if (!isEnglish(description)) {
     return verb
-      ? { level: 'clear', reason: 'names an action and a subject (description is not in English, so not compared)' }
-      : { level: 'unknown', reason: 'description is not in English, so it cannot be compared with the name' };
+      ? { level: 'clear', reason: 'names an action and a subject (description does not look like English, so not compared)' }
+      : { level: 'unknown', reason: 'description does not look like English, so it cannot be compared with the name' };
   }
   const described = new Set(words(description).map(norm));
   const joined = words(description).join('');

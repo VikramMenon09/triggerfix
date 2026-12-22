@@ -1,0 +1,113 @@
+# Triggerfix
+
+Find agent skills whose name alone doesn't say what they do, and rename them safely.
+
+Codex CLI 0.176.0 stopped putting skill descriptions in the model's first skill list. By default it now sees
+[only names and locations](https://developers.openai.com/codex/skills). A skill called `falcon` that deploys your
+payments service looks like this to the model:
+
+```
+- falcon: (file: r1/falcon/SKILL.md)
+```
+
+OpenAI's advice is to mention the skill yourself or "give it a name that describes the task". Triggerfix finds the
+skills that need that, suggests names, and does the renaming.
+
+```
+$ triggerfix examples/skills
+
+VAGUE  falcon
+  why   none of its words appear in the description
+  does  Deploy the payments service to staging and run its smoke tests.
+  try   deploy-payments-service
+```
+
+## Do you need it?
+
+Maybe not. You can bring descriptions back with one setting in `~/.codex/config.toml`, then restart Codex:
+
+```toml
+[features]
+omit_skill_descriptions = false
+```
+
+Descriptions then share the skill list's budget, which is 2% of the model's context window by default. If the list
+goes over, Codex shortens descriptions first and then leaves some skills out. Renaming makes more sense if you have a
+lot of skills, or if you share them with people whose settings you don't control.
+
+## Install
+
+Needs Node 20 or later. It isn't on npm, so install it from a copy of this repository:
+
+```bash
+git clone <this repository's URL> triggerfix
+cd triggerfix
+npm install
+npm link
+```
+
+To let your agent run it for you, copy the skill too:
+
+```bash
+cp -R skills/rename-vague-skills ~/.agents/skills/
+```
+
+## Use
+
+```bash
+triggerfix ~/.agents/skills                     # check only, changes nothing
+triggerfix ~/.agents/skills --apply             # show every change, ask, then rename
+triggerfix ~/.agents/skills --apply --only pdf  # just this one
+triggerfix ~/.agents/skills --apply --name falcon=deploy-payments   # your own choice of name
+triggerfix undo ~/.agents/skills                # put the last rename back, byte for byte
+```
+
+`--json` prints the check for scripts and agents. `--yes` skips the question.
+
+| Result | Meaning |
+|---|---|
+| `VAGUE` | The name gives nothing away, or only an action with no subject |
+| `UNCLEAR` | It names a topic but not an action, or its words don't match the description |
+| `CLEAR` | It names an action and a subject, or the skill only runs when you ask for it |
+| `NOT SURE` | There's no description, or it doesn't look like English |
+| `BROKEN` | The frontmatter can't be read, so fix that first |
+
+## What a rename changes
+
+- The folder and the `name` field, together.
+- Clear references inside the same skills folder: `../falcon/`, `~/.agents/skills/falcon/`, and `$falcon` in
+  Markdown.
+- Nothing else. Other mentions are listed for you to check, because `release` is often just a word.
+
+It won't rename a symlinked skill, or rename onto a name that's taken. It skips skills managed by git or a plugin,
+because renaming those can break their updates. `--include-managed` overrides that. It also skips a skill that
+another agent's folder links to, such as `~/.claude/skills`, because the link would break. Undo records are kept in
+`~/.local/state/triggerfix`. Undo refuses to run if you've edited a renamed file since.
+
+## Limits
+
+- The check is a set of word rules, not a model. It can be wrong both ways, and it only understands English.
+- Suggestions reuse words from the description. When it can't find an action there, it says so instead of guessing.
+- On the 64 `SKILL.md` files in [openai/skills](https://github.com/openai/skills) and
+  [anthropics/skills](https://github.com/anthropics/skills) on 21 December 2026, it called 28 clear.
+  We didn't score those results against human judgement.
+- **We haven't measured whether renaming makes Codex pick a skill more often.** What we did check, using
+  `codex debug prompt-input` in Codex CLI 0.174.0 with `omit_skill_descriptions` switched on, is that the model's list
+  carries names and file locations only.
+- It doesn't see references outside the folder, such as `AGENTS.md` or a `[[skills.config]]` entry in your Codex config.
+- It looks one level deep: `<folder>/<skill>/SKILL.md`. Tested on macOS only.
+
+## How it differs from NVIDIA's harness check
+
+[SkillEvaluator's `harness-check`](https://docs.nvidia.com/skills/skillevaluator/harness-check.md) covers seven agents
+and tells you whether a skill loads, gets cut short or gets dropped: broken YAML, wrong folder, a description that's
+too long. Use it for that. Triggerfix asks a narrower question, whether the name means anything on its own, and can
+fix it for you.
+
+## Test
+
+```bash
+npm test
+```
+
+MIT licensed.
